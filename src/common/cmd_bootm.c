@@ -394,6 +394,7 @@ int do_bootm (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 			udelay(100000);
 			do_reset (cmdtp, flag, argc, argv);
 		}
+		flush_cache(ntohl(hdr->ih_load), unc_len);
 		break;
 #endif /* CONFIG_LZMA */
 	default:

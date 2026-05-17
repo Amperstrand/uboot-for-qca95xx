@@ -1,0 +1,122 @@
+name: Build U-Boot
+
+on:
+  push:
+    branches: [conwrt-fix]
+    paths:
+      - 'src/**'
+      - 'configs/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        variant:
+          - name: ar300m
+            config: configs/ar300m-ar71xx_generic.mk
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MIPS cross-compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mips-linux-gnu binutils-mips-linux-gnu
+
+      - name: Parse config
+        id: cfg
+        run: |
+          while IFS='=' read -r key val; do
+            key="${key#MAKEOPTS_}"
+            echo "$key=$val" >> "$GITHUB_OUTPUT"
+          done < ${{ matrix.variant.config }}
+
+      - name: Configure
+        working-directory: src
+        env:
+          ARCH: mips
+          CPU: mips
+          CROSS_COMPILE: mips-linux-gnu-
+          AG7240_BROADCAST_ENABLE: ${{ steps.cfg.outputs.AG7240_BROADCAST_ENABLE }}
+          ATH_SUPPORT_LED: ${{ steps.cfg.outputs.ATH_SUPPORT_LED }}
+          BUILD_OPTIMIZED: ${{ steps.cfg.outputs.BUILD_OPTIMIZED }}
+          BUILD_TYPE: ${{ steps.cfg.outputs.BUILD_TYPE }}
+          BUS: ${{ steps.cfg.outputs.BUS }}
+          CFG_BOARD_NAME: ${{ steps.cfg.outputs.CFG_BOARD_NAME }}
+          CFG_BOARD_TYPE: ${{ steps.cfg.outputs.CFG_BOARD_TYPE }}
+          COMPRESSED_UBOOT: ${{ steps.cfg.outputs.COMPRESSED_UBOOT }}
+          CONFIG_HORNET_1_1_WAR: ${{ steps.cfg.outputs.CONFIG_HORNET_1_1_WAR }}
+          CONFIG_HORNET_XTAL: ${{ steps.cfg.outputs.CONFIG_HORNET_XTAL }}
+          ATH_DUAL_IMAGE_SUPPORT: ${{ steps.cfg.outputs.ATH_DUAL_IMAGE_SUPPORT }}
+          FLASH_SIZE: ${{ steps.cfg.outputs.FLASH_SIZE }}
+          GPIO_PIN_FUNC_0: ${{ steps.cfg.outputs.GPIO_PIN_FUNC_0 }}
+          GPIO_PIN_FUNC_1: ${{ steps.cfg.outputs.GPIO_PIN_FUNC_1 }}
+          GPIO_PIN_FUNC_2: ${{ steps.cfg.outputs.GPIO_PIN_FUNC_2 }}
+          NEW_DDR_TAP_CAL: ${{ steps.cfg.outputs.NEW_DDR_TAP_CAL }}
+          ETH_CONFIG: ${{ steps.cfg.outputs.ETH_CONFIG }}
+          ATH_DUAL_FLASH: ${{ steps.cfg.outputs.ATH_DUAL_FLASH }}
+          ATH_SPI_NAND: ${{ steps.cfg.outputs.ATH_SPI_NAND }}
+          ATH_SPI_NAND_CS_GPIO: ${{ steps.cfg.outputs.ATH_SPI_NAND_CS_GPIO }}
+          pll: ${{ steps.cfg.outputs.pll }}
+          EXT_ADDR_SUPPORT: ${{ steps.cfg.outputs.EXT_ADDR_SUPPORT }}
+          BOOT_ADDR: ${{ steps.cfg.outputs.BOOT_ADDR }}
+          ART_ADDR: ${{ steps.cfg.outputs.ART_ADDR }}
+          GPIO_LED_STATUS: ${{ steps.cfg.outputs.GPIO_LED_STATUS }}
+          GPIO_LED_GREEN: ${{ steps.cfg.outputs.GPIO_LED_GREEN }}
+          GPIO_LED_RED: ${{ steps.cfg.outputs.GPIO_LED_RED }}
+          GPIO_RESET: ${{ steps.cfg.outputs.GPIO_RESET }}
+          BUILDVERSION: conwrt-cache-fix
+        run: |
+          make mrproper
+          make board953x_config
+
+      - name: Build
+        working-directory: src
+        env:
+          ARCH: mips
+          CPU: mips
+          CROSS_COMPILE: mips-linux-gnu-
+          AG7240_BROADCAST_ENABLE: ${{ steps.cfg.outputs.AG7240_BROADCAST_ENABLE }}
+          ATH_SUPPORT_LED: ${{ steps.cfg.outputs.ATH_SUPPORT_LED }}
+          BUILD_OPTIMIZED: ${{ steps.cfg.outputs.BUILD_OPTIMIZED }}
+          BUILD_TYPE: ${{ steps.cfg.outputs.BUILD_TYPE }}
+          BUS: ${{ steps.cfg.outputs.BUS }}
+          CFG_BOARD_NAME: ${{ steps.cfg.outputs.CFG_BOARD_NAME }}
+          CFG_BOARD_TYPE: ${{ steps.cfg.outputs.CFG_BOARD_TYPE }}
+          COMPRESSED_UBOOT: ${{ steps.cfg.outputs.COMPRESSED_UBOOT }}
+          CONFIG_HORNET_1_1_WAR: ${{ steps.cfg.outputs.CONFIG_HORNET_1_1_WAR }}
+          CONFIG_HORNET_XTAL: ${{ steps.cfg.outputs.CONFIG_HORNET_XTAL }}
+          ATH_DUAL_IMAGE_SUPPORT: ${{ steps.cfg.outputs.ATH_DUAL_IMAGE_SUPPORT }}
+          FLASH_SIZE: ${{ steps.cfg.outputs.FLASH_SIZE }}
+          GPIO_PIN_FUNC_0: ${{ steps.cfg.outputs.GPIO_PIN_FUNC_0 }}
+          GPIO_PIN_FUNC_1: ${{ steps.cfg.outputs.GPIO_PIN_FUNC_1 }}
+          GPIO_PIN_FUNC_2: ${{ steps.cfg.outputs.GPIO_PIN_FUNC_2 }}
+          NEW_DDR_TAP_CAL: ${{ steps.cfg.outputs.NEW_DDR_TAP_CAL }}
+          ETH_CONFIG: ${{ steps.cfg.outputs.ETH_CONFIG }}
+          ATH_DUAL_FLASH: ${{ steps.cfg.outputs.ATH_DUAL_FLASH }}
+          ATH_SPI_NAND: ${{ steps.cfg.outputs.ATH_SPI_NAND }}
+          ATH_SPI_NAND_CS_GPIO: ${{ steps.cfg.outputs.ATH_SPI_NAND_CS_GPIO }}
+          pll: ${{ steps.cfg.outputs.pll }}
+          EXT_ADDR_SUPPORT: ${{ steps.cfg.outputs.EXT_ADDR_SUPPORT }}
+          BOOT_ADDR: ${{ steps.cfg.outputs.BOOT_ADDR }}
+          ART_ADDR: ${{ steps.cfg.outputs.ART_ADDR }}
+          GPIO_LED_STATUS: ${{ steps.cfg.outputs.GPIO_LED_STATUS }}
+          GPIO_LED_GREEN: ${{ steps.cfg.outputs.GPIO_LED_GREEN }}
+          GPIO_LED_RED: ${{ steps.cfg.outputs.GPIO_LED_RED }}
+          GPIO_RESET: ${{ steps.cfg.outputs.GPIO_RESET }}
+        run: |
+          make -j"$(nproc)" all
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uboot-${{ matrix.variant.name }}
+          path: |
+            src/u-boot.bin
+            src/tools/spi_prog/prog_free.bin
