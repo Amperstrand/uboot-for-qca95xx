@@ -1,6 +1,6 @@
 LOADADDR = 0xa0000100
 
-CROSS_COMPILE = mips-openwrt-linux-
+CROSS_COMPILE ?= mips-openwrt-linux-
 
 .S.s:
 	$(CPP) $(CFLAGS) $< -o $*.s

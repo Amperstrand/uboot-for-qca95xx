@@ -289,7 +289,7 @@ System.map:	u-boot
 		sort > System.map
 
 prog_free.bin:
-		$(MAKE) -C tools/spi_prog || exit 1
+		$(MAKE) -C tools/spi_prog CROSS_COMPILE=$(CROSS_COMPILE) || exit 1
 
 #########################################################################
 else
