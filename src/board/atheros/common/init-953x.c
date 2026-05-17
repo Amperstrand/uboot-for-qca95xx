@@ -408,7 +408,7 @@ static int ath_init_gpio()
 	ath_reg_wr_nf(AR7240_GPIO_OE,gpio_oe);
     ath_reg_wr_nf(AR7240_GPIO_BASE+0xc,(0x1<<11)|(0x1<<17)); // out high
 	ath_reg_wr_nf(AR7240_GPIO_BASE+0x10,(0x1<<4)|(0x1<<12)|(0x1<<1)|(0x1<<2));
-#elif
+#else
 #endif
 }
 
